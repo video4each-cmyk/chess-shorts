@@ -38,7 +38,7 @@ text(d,230,side+" to play,",76); text(d,330,"mate in 2!",92,(255,210,70))
 tmp=b.copy(); MV=[]
 for i,m in enumerate(sol):
     san=tmp.san(m); tmp.push(m)
-    MV.append((15.5+i*2.8,chess.square_name(m.from_square),chess.square_name(m.to_square),["1. ","1... " ,"2. "][i]+san))
+    MV.append((15.5+i*2.8,chess.square_name(m.from_square),chess.square_name(m.to_square),(["1. ","1... ","2. "] if b.turn else ["1... ","2. ","2... "])[i]+san))
 DUR=0.9
 random.seed(1)
 conf=[(random.uniform(0,W),random.uniform(-600,0),random.choice([(255,210,70),(90,200,220),(240,110,140)]),random.uniform(350,600)) for _ in range(60)]
