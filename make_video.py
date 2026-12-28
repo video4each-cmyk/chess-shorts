@@ -1,7 +1,7 @@
 import csv,io,sys,os,math,random,subprocess,wave,json,chess,chess.svg,cairosvg
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-W,H,FPS,D=1080,1920,30,25
+W,H,FPS,D=1080,1920,30,30
 S=124; X0,Y0=(W-8*S)//2+12,470
 F=lambda s:ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",s)
 def piece(p):
@@ -38,8 +38,38 @@ text(d,230,side+" to play,",76); text(d,330,"mate in 2!",92,(255,210,70))
 tmp=b.copy(); MV=[]
 for i,m in enumerate(sol):
     san=tmp.san(m); tmp.push(m)
-    MV.append((15.5+i*2.8,chess.square_name(m.from_square),chess.square_name(m.to_square),(["1. ","1... ","2. "] if b.turn else ["1... ","2. ","2... "])[i]+san))
+    MV.append((15.5+i*4,chess.square_name(m.from_square),chess.square_name(m.to_square),(["1. ","1... ","2. "] if b.turn else ["1... ","2. ","2... "])[i]+san))
 DUR=0.9
+def mates(x):
+    for m in list(x.legal_moves):
+        x.push(m); c=x.is_checkmate(); x.pop()
+        if c: return True
+    return False
+def explain():
+    x=b.copy(); out=[]
+    me,opp=("White","Black") if x.turn else ("Black","White")
+    m=sol[0]; name=chess.piece_name(x.piece_at(m.from_square).piece_type); x.push(m)
+    takes=[r for r in x.legal_moves if r.to_square==m.to_square]
+    if takes: t=f"Sacrifice! If {opp} takes the {name}, {me} still mates."
+    elif x.is_check(): t=f"Check! It forces {opp} to answer right away."
+    else: t=f"A quiet move: no check, but mate is now threatened."
+    out.append(t)
+    n=x.legal_moves.count(); x.push(sol[1])
+    out.append(f"{opp} had no other legal move." if n==1 else f"{opp} had {n} legal moves. None could stop mate.")
+    m=sol[2]; x.push(m)
+    who="Double check" if len(x.checkers())>1 else "Checkmate"
+    out.append(f"{who}! No safe square, no block, no capture.")
+    k=x.king(x.turn)
+    red=[q for q in chess.SquareSet(chess.BB_KING_ATTACKS[k]) if x.color_at(q)!=x.turn]
+    return out,red
+WHY,RED=explain()
+def wrap(d,t,size,width=W-120):
+    lines=[""]
+    for w in t.split():
+        c=(lines[-1]+" "+w).strip()
+        if d.textlength(c,font=F(size))>width: lines.append(w)
+        else: lines[-1]=c
+    return lines
 random.seed(1)
 conf=[(random.uniform(0,W),random.uniform(-600,0),random.choice([(255,210,70),(90,200,220),(240,110,140)]),random.uniform(350,600)) for _ in range(60)]
 def frame(t):
@@ -65,6 +95,11 @@ def frame(t):
         sh=sh.filter(ImageFilter.GaussianBlur(14))
         dark=Image.new("RGBA",(W,H),(0,0,20,255)); dark.putalpha(sh); img.alpha_composite(dark)
         ImageDraw.Draw(img).ellipse([cx-90,cy-90,cx+90,cy+90],outline=(255,225,110),width=6)
+    if t>=MV[2][0]+DUR:
+        ov=Image.new("RGBA",(W,H)); od=ImageDraw.Draw(ov)
+        for q in RED:
+            qx,qy=xy(q); od.rectangle([qx+5,qy+5,qx+S-5,qy+S-5],fill=(230,50,60,120),outline=(255,80,80,255),width=4)
+        img.alpha_composite(ov)
     for s,sym in pos.items(): img.alpha_composite(IM[sym],xy(s))
     if moving: img.alpha_composite(IM[moving[0]],moving[1:])
     d=ImageDraw.Draw(img)
@@ -72,12 +107,16 @@ def frame(t):
         text(d,1600,"Can you find it?",64)
         d.arc([W/2-90,1660,W/2+90,1840],-90,-90+360*(1-t/15),fill=(255,210,70),width=14)
         text(d,1750,str(math.ceil(15-t)),72)
-    elif cap: text(d,1610,cap,60,(255,210,70))
-    if t>=22.6:
+    elif cap:
+        text(d,1590,cap,60,(255,210,70))
+        i=sum(t>=m[0] for m in MV)-1
+        if t<27.5 and t>=MV[i][0]+DUR:
+            for n,line in enumerate(wrap(d,WHY[i],44)): text(d,1680+n*60,line,44)
+    if t>=27.5:
         text(d,1720,"Did you solve it?",54); text(d,1800,"Follow for more puzzles!",54)
-    if t>=22:
+    if t>=24.4:
         for x,y,c,v in conf:
-            yy=y+v*(t-22)
+            yy=y+v*(t-24.4)
             if 0<yy<H: d.rectangle([x,yy,x+12,yy+18],fill=c)
     return img.convert("RGB")
 # audio
