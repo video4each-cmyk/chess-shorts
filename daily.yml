@@ -1,0 +1,20 @@
+name: daily-short
+on:
+  schedule: [{cron: "0 6 * * *"}]
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core zstd
+      - run: pip install chess cairosvg pillow numpy
+      - run: |
+          export USED="$(gh release list --limit 1000 --json tagName -q '.[].tagName')"
+          curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst -o p.zst
+          zstd -dc p.zst | python make_video.py
+      - run: |
+          ID=$(cat id.txt)
+          gh release create "puzzle-$ID" short.mp4 --title "$ID" --notes "Puzzle $ID (Lichess, CC0)" --latest
