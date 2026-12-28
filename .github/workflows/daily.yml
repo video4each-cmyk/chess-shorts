@@ -21,4 +21,4 @@ jobs:
             zstd -dc p.zst | python make_video.py
             ID=$(cat id.txt)
             gh release create "puzzle-$ID" short.mp4 --title "$ID" --notes "Puzzle $ID (Lichess, CC0)"
-         done
+          done
