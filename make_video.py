@@ -126,12 +126,27 @@ def add(t,sig):
 def note(f,dur,vol,dec):
     x=np.arange(int(dur*SR))/SR
     return vol*np.sin(2*np.pi*f*x)*np.exp(-x*dec)*np.minimum(1,x*200)
+rng=np.random.default_rng(7)
+def knock(f,vol):  # tahta tas sesi
+    x=np.arange(int(0.12*SR))/SR
+    click=rng.standard_normal(len(x))*np.exp(-x*220)*0.35
+    body=np.sin(2*np.pi*f*x)*np.exp(-x*45)+0.5*np.sin(2*np.pi*f*2.7*x)*np.exp(-x*70)
+    return vol*(body+click)
+def whoosh(d,vol):
+    x=np.arange(int(d*SR))/SR
+    noise=np.convolve(rng.standard_normal(len(x)),np.ones(40)/40,mode="same")
+    return vol*noise*np.sin(np.pi*x/d)**2
+for i in range(8): add(0.15+i*0.09,knock(300+rng.integers(0,120),0.18))  # taslar diziliyor
+for k in range(1,15): add(k,knock(900 if k<10 else 1300,0.07 if k<10 else 0.18))  # geri sayim
+tmp=b.copy()
 for n,(st,*_) in enumerate(MV):
-    add(st,note(400,0.15,0.12,20))
-    t=st+DUR
-    add(t,note(110,0.35,0.6,12)+note(880,0.35,0.25,14))
-    if n==2:
-        for j,f in enumerate([523,659,784,1047]): add(t+0.2+j*0.13,note(f,0.9,0.25,3))
+    m=sol[n]; cap=tmp.is_capture(m); tmp.push(m); t=st+DUR
+    add(st,knock(500,0.2)); add(st,whoosh(DUR,0.9))
+    add(t,knock(190,0.7))
+    if cap: add(t+0.07,knock(420,0.55))
+    if tmp.is_checkmate():
+        for j,f in enumerate([784,1047,1319]): add(t+0.25+j*0.12,note(f,0.8,0.18,5))
+    elif tmp.is_check(): add(t+0.2,note(988,0.5,0.25,8))
 au=np.clip(au,-1,1)
 with wave.open("a.wav","wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((au*32767).astype(np.int16).tobytes())
