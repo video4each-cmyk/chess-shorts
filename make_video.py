@@ -126,10 +126,6 @@ def add(t,sig):
 def note(f,dur,vol,dec):
     x=np.arange(int(dur*SR))/SR
     return vol*np.sin(2*np.pi*f*x)*np.exp(-x*dec)*np.minimum(1,x*200)
-mel=[523,659,784,659,587,698,880,698,523,659,784,1047,988,784,659,587]
-for i in range(int(D/0.4)):
-    add(i*0.4,note(mel[i%16],0.5,0.07,6))
-    if i%4==0: add(i*0.4,note([131,147,131,196][(i//4)%4],1.4,0.09,2))
 for n,(st,*_) in enumerate(MV):
     add(st,note(400,0.15,0.12,20))
     t=st+DUR
