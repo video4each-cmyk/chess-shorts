@@ -22,3 +22,6 @@ jobs:
             ID=$(cat id.txt)
             gh release create "puzzle-$ID" short.mp4 --title "$ID" --notes "Puzzle $ID (Lichess, CC0)"
           done
+           - run: python upload.py
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
