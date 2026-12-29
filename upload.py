@@ -1,6 +1,6 @@
 import json, os, subprocess, sys, urllib.request, urllib.error
 
-SKIP = {"puzzle-0HoXP", "puzzle-0HEko"}  # zaten YouTube'da
+SKIP = {"puzzle-0HoXP", "puzzle-0HEko", "puzzle-0CSpP", "puzzle-0FQkP"}  # zaten YouTube'da
 KEY = os.environ.get("BUFFER_API_KEY") or sys.exit("BUFFER_API_KEY secret bulunamadi")
 REPO = os.environ["GITHUB_REPOSITORY"]
 
