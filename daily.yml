@@ -2,27 +2,31 @@ name: daily-short
 on:
   schedule: [{cron: "0 6 * * *"}]
   workflow_dispatch:
+    inputs:
+      count: {description: "Kac video uretilsin", default: "200"}
 permissions: {contents: write}
+concurrency: {group: daily-short}
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     env:
       GH_TOKEN: "${{ github.token }}"
-      COUNT: "1"   # gunde uretilen video sayisi
+      COUNT: "${{ inputs.count || '200' }}"
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core zstd
       - run: pip install chess cairosvg pillow numpy
       - run: |
           curl -sfL https://database.lichess.org/lichess_db_puzzle.csv.zst -o p.zst
+          export USED="$(gh release list --limit 100000 --json tagName -q '.[].tagName')"
+          START=$(date +%s)
           for i in $(seq 1 $COUNT); do
-            export USED="$(gh release list --limit 2000 --json tagName -q '.[].tagName')"
+            # 5,5 saatte dur, is zaman asimina takilmasin
+            [ $(( $(date +%s) - START )) -gt 19800 ] && break
             rm -f id.txt short.mp4
-            zstd -dc p.zst | python make_video.py
+            zstd -dcq p.zst | python make_video.py
             ID=$(cat id.txt)
             gh release create "puzzle-$ID" short.mp4 --title "$ID" --notes "Puzzle $ID (Lichess, CC0)"
+            USED="$USED puzzle-$ID"
           done
-      - run: python fix_audio.py
-      - run: python upload.py
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}

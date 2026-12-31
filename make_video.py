@@ -34,7 +34,7 @@ for r in range(8):
         d.rectangle([X0+f*S,Y0+r*S,X0+f*S+S-1,Y0+r*S+S-1],fill=(240,217,181) if (r+f)%2==0 else (181,136,99))
     d.text((X0-28,Y0+r*S+S/2),str(8-r if FL else r+1),font=F(32),fill="white",anchor="mm")
     d.text((X0+r*S+S/2,Y0+8*S+30),("abcdefgh" if FL else "hgfedcba")[r],font=F(32),fill="white",anchor="mm")
-text(d,230,side+" to play,",76); text(d,330,"mate in 2!",92,(255,210,70))
+text(d,70,side+" to play,",76); text(d,170,"mate in 2!",92,(255,210,70))
 tmp=b.copy(); MV=[]
 for i,m in enumerate(sol):
     san=tmp.san(m); tmp.push(m)
@@ -102,13 +102,13 @@ def frame(t):
         img.alpha_composite(ov)
     for s,sym in pos.items(): img.alpha_composite(IM[sym],xy(s))
     if moving: img.alpha_composite(IM[moving[0]],moving[1:])
+    img.paste(band(t),(0,220))
     d=ImageDraw.Draw(img)
     if t<15:
         text(d,1600,"Can you find it?",64)
         d.arc([W/2-90,1660,W/2+90,1840],-90,-90+360*(1-t/15),fill=(255,210,70),width=14)
         text(d,1750,str(math.ceil(15-t)),72)
     elif cap:
-        text(d,1590,cap,60,(255,210,70))
         i=sum(t>=m[0] for m in MV)-1
         if t<27.5 and t>=MV[i][0]+DUR:
             for n,line in enumerate(wrap(d,WHY[i],44)): text(d,1680+n*60,line,44)
@@ -119,6 +119,52 @@ def frame(t):
             yy=y+v*(t-24.4)
             if 0<yy<H: d.rectangle([x,yy,x+12,yy+18],fill=c)
     return img.convert("RGB")
+rnd=random.Random(PID)
+def animal(kind):
+    im=Image.new("RGBA",(300,300)); d=ImageDraw.Draw(im); K=(40,30,40)
+    E=lambda x,y,rx,ry,c: d.ellipse([x-rx,y-ry,x+rx,y+ry],fill=c,outline=K,width=6)
+    col={"cat":(255,170,80),"bunny":(245,240,245),"frog":(120,210,100),"chick":(255,220,70),"panda":(250,250,250),"bear":(190,130,90)}[kind]
+    if kind=="cat":
+        for x in (80,220): d.polygon([(x-45,135),(x,40),(x+45,135)],fill=col,outline=K,width=6)
+    if kind=="bunny":
+        for x in (110,190): E(x,75,28,70,col); E(x,80,12,45,(255,170,190))
+    if kind in ("panda","bear"):
+        for x in (75,225): E(x,95,40,40,K if kind=="panda" else col)
+    if kind=="frog":
+        for x in (95,205): E(x,95,45,45,col)
+    E(150,180,110,100,col)
+    if kind=="panda":
+        for x in (105,195): E(x,162,32,36,K)
+    for x in (108,192):
+        y=95 if kind=="frog" else 162
+        E(x,y,17,20,K); d.ellipse([x-2,y-12,x+9,y-1],fill="white")
+    for x in (75,225): d.ellipse([x-20,195,x+20,217],fill=(255,130,150))
+    if kind=="chick":
+        d.polygon([(122,190),(178,190),(150,232)],fill=(255,140,40),outline=K,width=6)
+        d.line([(150,80),(135,45),(155,80),(172,48)],fill=K,width=7)
+    else:
+        if kind!="frog": E(150,197,14,10,K)
+        d.arc([110,190,150,232],20,160,fill=K,width=6); d.arc([150,190,190,232],20,160,fill=K,width=6)
+    return im.resize((140,140),Image.LANCZOS)
+KINDS=rnd.sample(["cat","bunny","frog","chick","panda","bear"],4)
+IC=[animal(k) for k in KINDS]
+# animasyonlu hayvan seridi (her bulmacada farkli)
+BH=230
+ACC=rnd.choice([(255,210,70),(90,200,220),(240,110,140),(140,220,120),(190,150,255)])
+PH=[rnd.random() for _ in range(4)]
+STARS=[(rnd.uniform(20,W-20),rnd.uniform(15,BH-15),rnd.random()*6) for _ in range(18)]
+def band(t):
+    im=Image.new("RGBA",(W,BH),(32,40,70,255)); d=ImageDraw.Draw(im)
+    d.rounded_rectangle([20,8,W-20,BH-8],40,fill=(45,56,98),outline=ACC,width=5)
+    for x,y,p in STARS:
+        r=2+3*max(0,math.sin(t*2+p)); d.ellipse([x-r,y-r,x+r,y+r],fill=ACC)
+    for i,ic in enumerate(IC):
+        u=(t*1.1+PH[i])%1; j=math.sin(math.pi*u)          # ziplama
+        x=170+i*247+35*math.sin(t*1.3+PH[i]*6); y=75-50*j
+        d.ellipse([x-45+20*j,192,x+45-20*j,208],fill=(25,32,58))
+        p=ic.rotate(10*math.sin(t*3+i),resample=Image.BICUBIC)
+        im.alpha_composite(p,(int(x-70),int(y)))
+    return im.convert("RGB")
 # audio
 SR=44100; au=np.zeros(SR*D)
 def add(t,sig):
